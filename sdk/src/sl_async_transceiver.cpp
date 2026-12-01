@@ -252,7 +252,10 @@ void AsyncTransceiver::unbindAndClose()
 
     for (std::list< Buffer* >::iterator itr = _rxQueue.begin(); itr != _rxQueue.end(); ++itr)
     {
-        delete [] *itr;
+        // Each element was made with "new Buffer()" (_rxThread): "delete []" on it is undefined
+        // and crashed (free() of a wild pointer) whenever received data was still queued at
+        // the close -- a LiDAR that streams, or answers late, while the connection is closed.
+        delete *itr;
     }
     _rxQueue.clear();
 
